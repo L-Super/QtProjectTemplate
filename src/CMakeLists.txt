@@ -1,5 +1,5 @@
 # configure version
-configure_file(version.h.in ${CMAKE_CURRENT_SOURCE_DIR}/version.h @ONLY)
+configure_file(version.h.in version.h @ONLY)
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
@@ -22,60 +22,40 @@ find_program(QT_DEPLOY_EXECUTABLE windeployqt macdeployqt HINTS "${QtBinDir}")
 
 message(STATUS "Qt deployment tool: ${QT_DEPLOY_EXECUTABLE}")
 
-qt_add_resources(QRC_FILES resources.qrc)
-
-set(SRC_FILES MainWindow.cpp MainWindow.h MainWindow.ui)
-
 set(APP_DESCRIPTION "Qt template application")
 set(APP_COPYRIGHT "Copyright 2024-2077 The L Company Ltd.")
 
-if (WIN32)
-    if (MSVC)
-        # Set MSVC to use utf-8 encode for building
-        add_compile_options(/utf-8)
-    endif ()
-
-    # set Windows rc info
-    set(PRODUCT_ICON "logo.ico")
-    set(FILE_VERSION ${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},${PROJECT_VERSION_TWEAK}) # 文件版本
-    set(FILE_VERSION_STR "${PROJECT_VERSION}")
-    set(PRODUCT_VERSION ${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},${PROJECT_VERSION_TWEAK}) # 产品版本
-    set(PRODUCT_VERSION_STR "${PROJECT_VERSION}")
-    set(COMPANY_NAME "Qt")
-    set(FILE_DESCRIPTION ${APP_DESCRIPTION}) # 文件说明
-    set(LEGAL_COPYRIGHT ${APP_COPYRIGHT})
-    set(PRODUCT_NAME "Qt template")
-
-    set(WIN_RES_PATH ${CMAKE_CURRENT_SOURCE_DIR}/resources/win)
-    configure_file(${WIN_RES_PATH}/app.rc.in ${WIN_RES_PATH}/app.rc @ONLY)
-
-    set(QRC_FILES ${QRC_FILES} ${WIN_RES_PATH}/app.rc)
-
-elseif (APPLE)
-    set(MAC_RES_PATH "${CMAKE_CURRENT_SOURCE_DIR}/resources/mac")
-    # It needs to be added to add_executable to display the bundle icon on macOS
-    set(QRC_FILES ${QRC_FILES} ${MAC_RES_PATH}/logo.icns)
-elseif (UNIX AND NOT APPLE)
-    set(LINUX_RES_PATH ${CMAKE_CURRENT_SOURCE_DIR}/resources/linux)
-    configure_file(${LINUX_RES_PATH}/QtProjectTemplate.desktop.in ${LINUX_RES_PATH}/QtProjectTemplate.desktop @ONLY)
-endif ()
+set(SRC_FILES MainWindow.cpp MainWindow.h MainWindow.ui)
 
 add_executable(${PROJECT_NAME}
         main.cpp
-        ${QRC_FILES}
+        resources.qrc
         ${SRC_FILES}
 )
+target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
 if (WIN32)
-    if (CMAKE_BUILD_TYPE STREQUAL "Debug")
-        message(STATUS "Running ${CMAKE_BUILD_TYPE} mode")
-    else ()
-        message(STATUS "Running ${CMAKE_BUILD_TYPE} mode")
-        # Remove the terminal display
-        set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE TRUE)
+    if (MSVC)
+        target_compile_options(${PROJECT_NAME} PRIVATE /utf-8)
     endif ()
+
+    # Keep the console in Debug, including with multi-config generators.
+    set_target_properties(${PROJECT_NAME} PROPERTIES
+        WIN32_EXECUTABLE "$<$<CONFIG:Release>:TRUE>"
+    )
+
+    set(WIN_RES_PATH "${CMAKE_CURRENT_SOURCE_DIR}/resources/win")
+    set(PRODUCT_ICON "${WIN_RES_PATH}/logo.ico")
+    string(REPLACE "." "," RC_VERSION "${PROJECT_VERSION}")
+    set(COMPANY_NAME "Qt")
+    set(PRODUCT_NAME "Qt template")
+
+    configure_file("${WIN_RES_PATH}/app.rc.in" app.rc @ONLY)
+    target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
+
 elseif (APPLE)
-    # It needs after add_executable
+    set(MAC_RES_PATH "${CMAKE_CURRENT_SOURCE_DIR}/resources/mac")
+    target_sources(${PROJECT_NAME} PRIVATE "${MAC_RES_PATH}/logo.icns")
     set_target_properties(${PROJECT_NAME} PROPERTIES MACOSX_BUNDLE TRUE)
 
     # Add icon to Mac bundle Resources dir
@@ -90,6 +70,8 @@ elseif (APPLE)
             MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}"
             MACOSX_BUNDLE_COPYRIGHT ${APP_COPYRIGHT}
             MACOSX_BUNDLE_INFO_PLIST ${MAC_RES_PATH}/Info.plist.in)
+elseif (UNIX)
+    configure_file(resources/linux/QtProjectTemplate.desktop.in "${PROJECT_NAME}.desktop" @ONLY)
 endif ()
 
 target_link_libraries(${PROJECT_NAME}

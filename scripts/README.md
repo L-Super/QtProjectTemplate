@@ -25,6 +25,12 @@ Specifically used to build AppImage installers for the Linux platform.
 
 **Usage:**
 
+```bash
+python3 scripts/build_linux_package.py --output-dir build/src --app-name QtProjectTemplate --format appimage
+```
+
+Pass the directory that contains the built executable, not the root of the CMake build tree. The AppImage is written to that same directory.
+
 **Prerequisites:**
 
 - Dependencies installed: `sudo apt-get install -y libfuse2 patchelf`
@@ -53,4 +59,4 @@ GitHub Actions will automatically:
 
 ## About Software Version Information
 
-The Windows NSIS script reads version information from the exe properties, while the Linux Python script automatically reads version information from the `src/version.h` file.
+The Windows NSIS script reads version information from the exe properties, while the Linux Python script automatically reads version information from the generated `version.h` alongside the executable (e.g. `build/src/version.h`).

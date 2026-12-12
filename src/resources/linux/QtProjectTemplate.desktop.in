@@ -2,8 +2,8 @@
 Categories=System;
 Type=Application
 Keywords=cross-platform application;
-Name=QtProjectTemplate
-Exec=AppRun %F
-Icon=icon
+Name=@PROJECT_NAME@
+Exec=@PROJECT_NAME@ %F
+Icon=logo
 Comment=A cross-platform tool
 Terminal=true

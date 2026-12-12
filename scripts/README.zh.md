@@ -29,6 +29,8 @@ python scripts/build_windows_package.py --output-dir build/src --app-name QtProj
 python3 scripts/build_linux_package.py --output-dir build/src --app-name QtProjectTemplate --format appimage
 ```
 
+`--output-dir` 应指向可执行文件所在目录，而不是 CMake 构建目录的根。AppImage 也输出到该目录。
+
 **前置要求：**
 - 已安装依赖: `sudo apt-get install -y libfuse2 patchelf`
 - 已完成 CMake 构建
@@ -65,4 +67,4 @@ GitHub Actions会自动：
 
 ## 关于软件版本信息
 
-Windows NSIS 脚本会从 exe 属性中读取版本信息，Linux Python脚本会自动从 `src/version.h` 文件中读取版本信息。
+Windows NSIS 脚本会从 exe 属性中读取版本信息，Linux Python 脚本从可执行文件旁边生成的 `version.h`（例如 `build/src/version.h`）读取版本信息。

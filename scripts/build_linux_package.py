@@ -5,6 +5,13 @@ import argparse
 from pathlib import Path
 import shutil
 import re
+from shlex import quote
+
+
+APPIMAGE_TOOLS = {
+    "linuxdeployqt": "https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-x86_64.AppImage",
+    "appimagetool": "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage",
+}
 
 
 def run_command(cmd, cwd=None):
@@ -20,7 +27,7 @@ def run_command(cmd, cwd=None):
 
 def find_linuxdeploy() -> str:
     """Download linuxdeploy if not available"""
-    linuxdeploy_url = "https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-x86_64.AppImage"
+    linuxdeploy_url = APPIMAGE_TOOLS["linuxdeployqt"]
     linuxdeploy_path = Path.home() / ".local" / "bin" / "linuxdeployqt"
 
     if linuxdeploy_path.exists():
@@ -42,7 +49,7 @@ def find_linuxdeploy() -> str:
 
 def find_appimagetool() -> str:
     """Download appimagetool if not available"""
-    appimagetool_url = "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+    appimagetool_url = APPIMAGE_TOOLS["appimagetool"]
     appimagetool_path = Path.home() / ".local" / "bin" / "appimagetool"
 
     if appimagetool_path.exists():
@@ -79,32 +86,31 @@ def create_appimage(build_dir, app_name, project_root):
         print("Error: linuxdeploy not found and could not be downloaded")
         return False
 
+    executable_path = build_dir / app_name
+    desktop = build_dir / f"{app_name}.desktop"
+    version_header = build_dir / "version.h"
+    for path in (executable_path, desktop, version_header):
+        if not path.is_file():
+            print(f"Error: Required file {path} not found")
+            return False
+
     # Create AppDir structure
     app_dir = build_dir / "AppDir"
     if app_dir.exists():
         shutil.rmtree(app_dir)
     app_dir.mkdir(exist_ok=True)
 
-    # Copy executable and dependencies
-    src_path = build_dir / "src"
-    executable_path = src_path / app_name
-
-    if not executable_path.exists():
-        print(f"Error: Executable {executable_path} not found")
-        return False
-
     shutil.copy(executable_path, app_dir)
-    shutil.copy(project_root / "src/resources/icon.png", app_dir)
-    for desktop in (project_root / "src/resources/linux").glob("*.desktop"):
-        shutil.copy(desktop, app_dir)
+    shutil.copy(project_root / "src/resources/logo.png", app_dir)
+    shutil.copy(desktop, app_dir)
 
-    # Run linuxdeploy
-    deploy_cmd = f"{linuxdeploy} {app_name} -appimage"
+    # Bundle dependencies; appimagetool creates the AppImage below.
+    deploy_cmd = f"{quote(str(linuxdeploy))} {quote(desktop.name)} -bundle-non-qt-libs"
     if not run_command(deploy_cmd, cwd=app_dir):
         print("Failed to create AppImage structure")
         return False
 
-    version = get_version(project_root / "src/version.h")
+    version = get_version(version_header)
     env_vars = {"VERSION": str(version)}
 
     env_cmd = " ".join([f"{k}={v}" for k, v in env_vars.items()])
@@ -115,7 +121,7 @@ def create_appimage(build_dir, app_name, project_root):
         print("Warning: appimagetool not found and could not be downloaded")
         return False
 
-    appimage_cmd = f"{env_cmd} {appimagetool} {app_dir}"
+    appimage_cmd = f"{env_cmd} {quote(str(appimagetool))} {quote(str(app_dir))}"
     if not run_command(appimage_cmd, cwd=build_dir):
         print("Failed to create AppImage")
         return False

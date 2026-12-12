@@ -67,7 +67,7 @@ jobs:
       #   uses: actions/upload-artifact@v4
       #   with:
       #     name: Linux-AppImage
-      #     path: ${{ github.workspace }}/build/QtProjectTemplate*.AppImage
+      #     path: ${{ github.workspace }}/build/src/QtProjectTemplate*.AppImage
       #     retention-days: 7
           
       - name: Create Release and Upload Artifacts
@@ -75,7 +75,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            ${{ github.workspace }}/build/QtProjectTemplate*.AppImage
+            ${{ github.workspace }}/build/src/QtProjectTemplate*.AppImage
           draft: false
           prerelease: false
           generate_release_notes: true
